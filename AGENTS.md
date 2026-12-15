@@ -31,6 +31,8 @@ bun install
 bun run dev
 ```
 
+Checks: `bun run typecheck` and `bun run test` (Vitest, pure logic in `src/lib/*.test.ts`; no DB or server needed).
+
 ## Constraints
 
 - Never commit PII (`data/candidates/`), secrets (`.env`, `token.json`), or credentials
