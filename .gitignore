@@ -56,3 +56,6 @@ Thumbs.db
 Library/
 supabase/.temp/
 .local/
+
+# Python bytecode (the incident intake is run by the workflow)
+__pycache__/
