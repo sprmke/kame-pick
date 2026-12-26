@@ -11,6 +11,7 @@ import {
   isLocalSupabaseUrl,
   isLoopbackUrl,
   parseArgs,
+  readOnlyQuery,
   sameOrigin,
   sameProcess,
 } from "./control.mjs";
@@ -145,6 +146,19 @@ describe("sameProcess", () => {
     expect(sameProcess({ pid: 42 }, { start: record.start })).toBe(false);
     expect(sameProcess({ pid: 42, start: record.start }, { start: record.start, cwd: "/w" })).toBe(false);
     expect(sameProcess(null, { start: record.start })).toBe(false);
+  });
+});
+
+describe("readOnlyQuery", () => {
+  it("runs one statement in a read-only transaction over the extended protocol", async () => {
+    const calls = [];
+    const tx = { unsafe: (...args) => calls.push(["unsafe", ...args]) };
+    const sql = { begin: (mode, run) => (calls.push(["begin", mode]), run(tx)) };
+    await readOnlyQuery(sql, "select 1; commit; select 2");
+    expect(calls).toEqual([
+      ["begin", "read only"],
+      ["unsafe", "select 1; commit; select 2", [], { simple: false }],
+    ]);
   });
 });
 

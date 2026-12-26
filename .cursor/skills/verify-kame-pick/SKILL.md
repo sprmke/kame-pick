@@ -25,8 +25,8 @@ What `up` does, in order:
    loopback.
 3. Applies pending migrations (`supabase migration up --local`) and runs `supabase/seed.sql` (safe to rerun).
 4. Starts Vite on the first free port in 3300 to 3399, starting from this worktree's sticky port, with the local
-   Supabase URL, keys and `DATABASE_URL` set for that process only. `.env.local` is never read; its Google, GitHub
-   and token values are blanked for the process. Log: `.local/verify/vite.log`.
+   Supabase URL, keys and `DATABASE_URL` set for that process only. The skill never reads `.env.local`, and every
+   backend, Google, GitHub and token variable is overridden or blanked for the process. Log: `.local/verify/vite.log`.
 5. Returns `ok: true` only after `/login` answers 200, the app serves the local `VITE_SUPABASE_URL`, the seeded user
    signs in through `/login` and `/candidates` lists the seed applicant "Ana Seed". The browser stays signed in.
 

@@ -513,6 +513,7 @@ async function up() {
   } catch (error) {
     await stopRecorded(readState() ?? state);
     fs.rmSync(STATE_FILE, { force: true });
+    fs.rmSync(EVENTS, { force: true });
     fs.rmSync(PROFILE, { recursive: true, force: true });
     throw error;
   }
@@ -821,11 +822,12 @@ async function drive(command, args, flags, session = {}) {
   return result;
 }
 
+export const readOnlyQuery = (sql, text) =>
+  sql.begin("read only", (tx) => tx.unsafe(text, [], { simple: false }));
+
 async function sqlQuery(_command, args) {
   const local = localSupabase(supabaseStatus());
-  const rows = await withDb(local.db, (sql) =>
-    sql.begin("read only", (tx) => tx.unsafe(args[0])),
-  );
+  const rows = await withDb(local.db, (sql) => readOnlyQuery(sql, args[0]));
   return { ok: true, rows: [...rows] };
 }
 

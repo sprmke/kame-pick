@@ -80,6 +80,8 @@ applies `supabase/migrations/` and runs `supabase/seed.sql`: recruiter
 `verify@kame-pick.test` (password in the seed file) and three fictional applicants.
 Every kame-pick worktree shares this one local stack. Skill `verify-kame-pick`
 starts it and runs this worktree's app against it without touching `.env.local`.
+The seed's password is public, so never run `supabase/seed.sql` against a hosted
+project (no `supabase db reset --linked`, no seeding on Supabase Branching).
 
 ## Supabase Auth redirects
 
