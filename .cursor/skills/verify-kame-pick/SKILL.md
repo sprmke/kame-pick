@@ -23,7 +23,9 @@ What `up` does, in order:
    Realtime, Inbucket, analytics, edge functions and imgproxy; log `.local/verify/supabase.log`). It refuses
    unless the API is `http://127.0.0.1:54431` (the `[api] port` in `supabase/config.toml`) and the database URL is
    loopback.
-3. Applies pending migrations (`supabase migration up --local`) and runs `supabase/seed.sql` (safe to rerun).
+3. Applies pending migrations (`supabase migration up --local`) and runs `supabase/seed.sql` itself (safe to
+   rerun). The Supabase CLI's own seeding is off in `supabase/config.toml`, so no CLI or Branching path applies this
+   public-password seed to a hosted project.
 4. Starts Vite on the first free port in 3300 to 3399, starting from this worktree's sticky port, with the local
    Supabase URL, keys and `DATABASE_URL` set for that process only. The skill never reads `.env.local`, and every
    backend, Google, GitHub and token variable is overridden or blanked for the process. Log: `.local/verify/vite.log`.
@@ -92,8 +94,11 @@ worktree needs it. Run `down` after every failed attempt too.
 
 - **One local database for every worktree.** All kame-pick worktrees share the local Supabase stack (project
   `kame-pick`, ports 54430 to 54439). Stars, notes, statuses and reports written by one run stay for the next, and
-  the schema carries the migrations of whichever branch ran `up` last. Assert on the change you make, undo your
-  writes through the UI, and when a branch adds a migration say so in the PR.
+  the schema carries the migrations of every branch that ran `up`. Once a branch applies a migration, `up` in a
+  worktree without it fails ("the shared local database has a migration this branch does not have"): rebase on
+  `origin/main` if that branch merged, else run `supabase db reset --local --workdir <worktree>` (wipes local data
+  for every kame-pick worktree), then `up`. Assert on the change you make, undo your writes through the UI, and when
+  a branch adds a migration say so in the PR.
 - `up` never adopts a server it did not start: an Orca **UI** tab (`bun run ui`) or any other listener on a port is
   skipped, and the served `VITE_SUPABASE_URL` is checked on the server `up` started. An empty or non-loopback URL is
   refused.

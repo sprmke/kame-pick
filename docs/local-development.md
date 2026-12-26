@@ -75,13 +75,13 @@ email callbacks are still registered for `http://localhost:3000` only.
 
 ## Local Supabase and seed data
 
-`supabase start` runs a local stack on ports 54430-54439 (`supabase/config.toml`),
-applies `supabase/migrations/` and runs `supabase/seed.sql`: recruiter
-`verify@kame-pick.test` (password in the seed file) and three fictional applicants.
-Every kame-pick worktree shares this one local stack. Skill `verify-kame-pick`
-starts it and runs this worktree's app against it without touching `.env.local`.
-The seed's password is public, so never run `supabase/seed.sql` against a hosted
-project (no `supabase db reset --linked`, no seeding on Supabase Branching).
+`supabase start` runs a local stack on ports 54430-54439 (`supabase/config.toml`)
+and applies `supabase/migrations/`. Every kame-pick worktree shares this one local
+stack. Skill `verify-kame-pick` starts it, applies `supabase/seed.sql` (recruiter
+`verify@kame-pick.test`, password in the seed file, and three fictional
+applicants) and runs this worktree's app against it without touching `.env.local`.
+The seed's password is public, so the Supabase CLI's own seeding is off
+(`[db.seed] enabled = false`) and the seed must never run against a hosted project.
 
 ## Supabase Auth redirects
 

@@ -10,6 +10,7 @@ import {
   insideDir,
   isLocalSupabaseUrl,
   isLoopbackUrl,
+  migrationFailure,
   parseArgs,
   readOnlyQuery,
   sameOrigin,
@@ -51,6 +52,8 @@ describe("parseArgs", () => {
 
   it.each([
     [["deploy"], /unknown command/],
+    [["constructor"], /unknown command/],
+    [["screenshot", "--toString"], /does not take --toString/],
     [["open", "/candidates", "--full"], /does not take --full/],
     [["click", "button"], /takes 2 argument/],
     [["up", "extra"], /takes 0 argument/],
@@ -159,6 +162,19 @@ describe("readOnlyQuery", () => {
       ["begin", "read only"],
       ["unsafe", "select 1; commit; select 2", [], { simple: false }],
     ]);
+  });
+});
+
+describe("migrationFailure", () => {
+  it("names the recovery when the shared database has another branch's migration", () => {
+    const stderr = "Remote migration versions not found in local migrations directory.\n\nsupabase migration repair --status reverted 29990101000000";
+    const { message, hint } = migrationFailure(stderr);
+    expect(message).toMatch(/has a migration this branch does not have/);
+    expect(hint).toMatch(/supabase db reset --local --workdir/);
+  });
+
+  it("passes any other failure through", () => {
+    expect(migrationFailure("syntax error at or near").message).toBe("supabase migration up failed: syntax error at or near");
   });
 });
 

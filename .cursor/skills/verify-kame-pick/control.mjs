@@ -151,7 +151,7 @@ export function parseArgs(argv) {
   if (!first || first === "--help" || first === "-h" || first === "help") {
     return { command: "help", args: [], flags: {} };
   }
-  if (!COMMANDS[first]) fail(`unknown command "${first}"`);
+  if (!Object.hasOwn(COMMANDS, first)) fail(`unknown command "${first}"`);
   const command = first;
   const allowed = FLAGS[command] ?? {};
   const args = [];
@@ -169,7 +169,7 @@ export function parseArgs(argv) {
     }
     if (token === "--help") return { command: "help", args: [], flags: {} };
     const [key, inline] = token.slice(2).split(/=(.*)/s);
-    if (!allowed[key]) fail(`${command} does not take --${key}`);
+    if (!Object.hasOwn(allowed, key)) fail(`${command} does not take --${key}`);
     if (allowed[key] === "boolean") {
       if (inline !== undefined) fail(`--${key} takes no value`);
       flags[key] = true;
@@ -284,6 +284,19 @@ function claimState() {
     if (error.code === "EEXIST") return null;
     throw error;
   }
+}
+
+export function migrationFailure(stderr) {
+  if (stderr.includes("Remote migration versions not found in local migrations directory")) {
+    return {
+      message: "the shared local database has a migration this branch does not have (another worktree applied it)",
+      hint: `if that branch merged, rebase on origin/main; else rebuild the local database from this branch with supabase db reset --local --workdir ${ROOT} (wipes local data for every kame-pick worktree), then up`,
+    };
+  }
+  return {
+    message: `supabase migration up failed: ${stderr}`,
+    hint: "this worktree has a migration the shared local database rejects",
+  };
 }
 
 const head = () => sh("git", ["rev-parse", "--short=12", "HEAD"]);
@@ -424,7 +437,8 @@ async function ensureSupabase() {
   try {
     sh("supabase", ["migration", "up", "--local", "--workdir", ROOT]);
   } catch (error) {
-    fail(`supabase migration up failed: ${error.stderr ?? error.message}`, "this worktree has a migration the shared database rejects");
+    const { message, hint } = migrationFailure(String(error.stderr ?? error.message));
+    fail(message, hint);
   }
   const seeded = await withDb(local.db, async (sql) => {
     await sql.unsafe(fs.readFileSync(SEED_FILE, "utf8"));

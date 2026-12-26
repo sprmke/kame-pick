@@ -16,6 +16,10 @@ major_version = 17
 [db.pooler]
 port = 54439
 
+# Off: the seed has a public test password; skill verify-kame-pick applies it to the local stack only.
+[db.seed]
+enabled = false
+
 [studio]
 enabled = true
 port = 54433
