@@ -14,13 +14,14 @@ map: [features/README.md](features/README.md).
 
 `node $C up`. Run it in the background or with a 15 minute timeout: the first start pulls Docker images and can take
 several minutes; later starts take about a minute. A second `up` in the same worktree waits for the first one
-instead of starting another.
+instead of starting another. `up` on a ready instance reuses it (`"reused": true`) after applying migrations and the
+seed again, passing `doctor` and signing the browser back in.
 
 What `up` does, in order:
 
 1. Claims `.local/verify/state.json` (exclusive create, so two `up`s cannot both start).
-2. Starts local Supabase from `supabase/config.toml` if it is not running (`supabase start`, skipping Studio,
-   Realtime, Inbucket, analytics, edge functions and imgproxy; log `.local/verify/supabase.log`). It refuses
+2. Starts local Supabase from `supabase/config.toml` if it is not running (`supabase start` with only the
+   database, auth, REST, storage and the Kong gateway; log `.local/verify/supabase.log`). It refuses
    unless the API is `http://127.0.0.1:54431` (the `[api] port` in `supabase/config.toml`) and the database URL is
    loopback.
 3. Applies pending migrations (`supabase migration up --local`) and runs `supabase/seed.sql` itself (safe to
@@ -28,7 +29,7 @@ What `up` does, in order:
    public-password seed to a hosted project.
 4. Starts Vite on the first free port in 3300 to 3399, starting from this worktree's sticky port, with the local
    Supabase URL, keys and `DATABASE_URL` set for that process only. The skill never reads `.env.local`, and every
-   backend, Google, GitHub and token variable is overridden or blanked for the process. Log: `.local/verify/vite.log`.
+   Supabase, database, Google OAuth client, GitHub and token variable is overridden or blanked for the process. Log: `.local/verify/vite.log`.
 5. Returns `ok: true` only after `/login` answers 200, the app serves the local `VITE_SUPABASE_URL`, the seeded user
    signs in through `/login` and `/candidates` lists the seed applicant "Ana Seed". The browser stays signed in.
 
@@ -53,7 +54,7 @@ node $C select Rows 25                 # a dropdown by label, option by visible 
 node $C press Enter
 node $C wait-settle
 node $C console                        # errors and warnings since the previous console
-node $C sql "select slug, status, starred from candidate_notes"   # read-only, local database
+node $C sql "select slug, status, starred from candidate_notes"   # one statement, read-only transaction (no table writes)
 ```
 
 - `--` ends flags: `node $C fill -- "Report name" "--draft"`.

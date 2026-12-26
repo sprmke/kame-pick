@@ -466,9 +466,11 @@ async function up() {
     const found = existing?.status === "starting" && owned(existing.owner) ? await waitForOtherUp() : { state: existing };
     if (found.gone) fail("the other up failed and cleaned up", `read ${VITE_LOG}, then run up again`);
     if (found.state?.status === "ready" && owned(found.state.server)) {
+      await ensureSupabase();
       const check = await doctor();
-      if (check.ok) return { ok: true, reused: true, origin: found.state.origin, port: found.state.port, checks: check.checks };
-      fail("the running instance fails doctor", "run down, then up");
+      if (!check.ok) fail("the running instance fails doctor", "run down, then up");
+      const signedIn = await drive("login", [], {});
+      return { ok: true, reused: true, origin: found.state.origin, port: found.state.port, url: signedIn.url, errors: signedIn.errors, checks: check.checks };
     }
     await down();
     state = claimState();
@@ -485,12 +487,17 @@ async function up() {
       ["dev", "--host", "127.0.0.1", "--port", String(state.port), "--strictPort"],
       { cwd: ROOT, env: viteEnv(local), detached: true, stdio: ["ignore", out, out] },
     );
+    let launchError = null;
+    child.on("error", (error) => {
+      launchError = error;
+    });
     fs.closeSync(out);
     child.unref();
     state.server = track(child.pid);
     writeState(state);
 
     const answered = await waitFor(async () => {
+      if (launchError) fail(`vite did not start: ${launchError.message}`, "run bun install in this worktree");
       if (!alive(child.pid)) fail("vite exited", `read ${VITE_LOG}`);
       return (await httpStatus(`${state.origin}/login`)) === 200;
     }, 180_000, 1000);

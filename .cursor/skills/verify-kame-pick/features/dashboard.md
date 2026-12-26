@@ -20,8 +20,8 @@ Preconditions: signed in.
 | ------------- | --------------------------------------------- | ------------------------------------------------------------------------- |
 | Open          | `node $C open /`                              | `"title": "Kame Pick"`, `errors` empty                                    |
 | Read          | `node $C snapshot`                            | `heading "Dashboard"`, "AI-Assisted Web Developer · 3 synced candidates", `term: shortlisted` |
+| Capture       | `node $C screenshot --width 1280`, then `--width 375` | two PNGs of `/`                                                   |
 | Quick action  | `node $C click link "Browse all candidates"`  | `"url"` ends `/candidates`                                                |
-| Capture       | `node $C screenshot --width 1280`, then `--width 375` | two PNGs                                                          |
 
 ## Gotchas
 

@@ -25,9 +25,9 @@ Preconditions: signed in.
 | Open         | `node $C open /analyze`                                  | snapshot: Synced "3", Match filters "2", "Will rank top 2 of 2"        |
 | Name it      | `node $C fill "Report name" "verify-seed-run"`           | `errors` empty                                                         |
 | Run          | `node $C click button "Run & open report"`               | `"url"` ends `/reports/<id>`; `heading "verify-seed-run"`, "2 candidates", #1 Ana Seed, #2 Ben Seed |
-| Side effect  | `node $C sql "select id, name, jsonb_array_length(results_json) as ranked from analysis_runs order by id desc limit 1"` | `name: "verify-seed-run"`, `ranked: 2` |
+| Side effect  | `node $C sql "select name, jsonb_array_length(results_json) as ranked from analysis_runs where id = <id>"` (the `<id>` from `/reports/<id>`) | `name: "verify-seed-run"`, `ranked: 2` |
 | Saved runs   | `node $C open /reports`                                  | snapshot has `link` "verify-seed-run"                                  |
-| Filter       | `node $C select Level "Fresh grad / no paid dev"`, then `click button "Preview pool"` | snapshot shows the option `[selected]` and new Match filters count |
+| Filter       | `node $C open /analyze`, `node $C select Level "Fresh grad / no paid dev"`, then `click button "Preview pool"` | snapshot shows the option `[selected]` and new Match filters count |
 
 ## Gotchas
 
