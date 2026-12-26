@@ -23,6 +23,7 @@ data/ (local PII backup, gitignored — optional migrate:local source)
 | Rank / analyze applicants | `analyze-job-candidates` |
 | Supabase setup | `supabase-project-setup` |
 | Email shortlisted candidates | `send-shortlist-emails` |
+| Prove a UI or flow change in the real app | `verify-kame-pick` |
 
 ## Dev
 
@@ -32,6 +33,9 @@ bun run dev
 ```
 
 Checks: `bun run typecheck` and `bun run test` (Vitest, pure logic in `src/lib/*.test.ts`; no DB or server needed).
+
+Prove UI and flow changes with skill `verify-kame-pick` (`.cursor/skills/verify-kame-pick/`): it runs this
+worktree on local Supabase with seed data, signs in, drives the app and captures screenshots.
 
 ## Constraints
 
