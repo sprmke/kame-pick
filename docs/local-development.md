@@ -69,9 +69,17 @@ checkout on setup, opens a **UI** tab, and stops only this worktree's Vite on
 archive.
 
 Sign-in uses the app's existing email/password form. Create an account on the
-Supabase project configured in `.env.local` if you need one; this repo does not
-ship a seeded test user. Password sign-in works on any local port. OAuth and
+Supabase project configured in `.env.local` if you need one. Password sign-in
+works on any local port. OAuth and
 email callbacks are still registered for `http://localhost:3000` only.
+
+## Local Supabase and seed data
+
+`supabase start` runs a local stack on ports 54430-54439 (`supabase/config.toml`),
+applies `supabase/migrations/` and runs `supabase/seed.sql`: recruiter
+`verify@kame-pick.test` (password in the seed file) and three fictional applicants.
+Every kame-pick worktree shares this one local stack. Skill `verify-kame-pick`
+starts it and runs this worktree's app against it without touching `.env.local`.
 
 ## Supabase Auth redirects
 

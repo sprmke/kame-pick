@@ -1,19 +1,33 @@
 # Supabase local development (optional)
 # See: https://supabase.com/docs/guides/cli
+# Ports 54430-54439 so this stack runs next to other Kame projects on the default 5432x ports.
 
 project_id = "kame-pick"
 
 [api]
 enabled = true
-port = 54321
+port = 54431
 
 [db]
-port = 54322
+port = 54432
+shadow_port = 54430
 major_version = 17
+
+[db.pooler]
+port = 54439
 
 [studio]
 enabled = true
-port = 54323
+port = 54433
+
+[inbucket]
+port = 54434
+
+[analytics]
+port = 54437
+
+[edge_runtime]
+inspector_port = 8183
 
 [auth]
 site_url = "http://localhost:3000"
