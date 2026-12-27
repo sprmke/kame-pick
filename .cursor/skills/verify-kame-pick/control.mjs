@@ -286,6 +286,18 @@ function claimState() {
   }
 }
 
+export const spawned = (child) =>
+  new Promise((resolve) => {
+    child.once("spawn", () => resolve(null));
+    child.once("error", resolve);
+  });
+
+export function completeLines(bytes, offset) {
+  const end = bytes.lastIndexOf(0x0a) + 1;
+  if (end <= offset) return { lines: [], end: offset };
+  return { lines: bytes.subarray(offset, end).toString().split("\n").filter(Boolean), end };
+}
+
 export function migrationFailure(stderr) {
   if (stderr.includes("Remote migration versions not found in local migrations directory")) {
     return {
@@ -487,17 +499,14 @@ async function up() {
       ["dev", "--host", "127.0.0.1", "--port", String(state.port), "--strictPort"],
       { cwd: ROOT, env: viteEnv(local), detached: true, stdio: ["ignore", out, out] },
     );
-    let launchError = null;
-    child.on("error", (error) => {
-      launchError = error;
-    });
     fs.closeSync(out);
+    const launchError = await spawned(child);
+    if (launchError) fail(`vite did not start: ${launchError.message}`, "run bun install in this worktree");
     child.unref();
     state.server = track(child.pid);
     writeState(state);
 
     const answered = await waitFor(async () => {
-      if (launchError) fail(`vite did not start: ${launchError.message}`, "run bun install in this worktree");
       if (!alive(child.pid)) fail("vite exited", `read ${VITE_LOG}`);
       return (await httpStatus(`${state.origin}/login`)) === 200;
     }, 180_000, 1000);
@@ -706,16 +715,15 @@ async function connect(session) {
 async function drain(session, cursor = "eventsOffset") {
   const state = readState();
   await sleep(300);
-  let text = "";
+  let bytes = Buffer.alloc(0);
   try {
-    text = fs.readFileSync(EVENTS, "utf8");
+    bytes = fs.readFileSync(EVENTS);
   } catch (error) {
     if (error.code !== "ENOENT") throw error;
   }
-  const bytes = Buffer.from(text);
-  const fresh = bytes.subarray(state[cursor]).toString();
-  writeState({ ...state, eventsOffset: bytes.length, [cursor]: bytes.length });
-  const events = fresh.split("\n").filter(Boolean).map((line) => JSON.parse(line));
+  const { lines, end } = completeLines(bytes, state[cursor]);
+  writeState({ ...state, eventsOffset: end, [cursor]: end });
+  const events = lines.map((line) => JSON.parse(line));
   const isError = (e) =>
     e.type === "pageerror" || e.type === "requestfailed" || (e.type === "console" && e.level === "error") || (e.type === "http" && e.status >= 500);
   session.drained = true;

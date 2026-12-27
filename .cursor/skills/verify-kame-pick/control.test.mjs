@@ -1,4 +1,4 @@
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   TEST_USER,
+  completeLines,
   evidenceFile,
   insideDir,
   isLocalSupabaseUrl,
@@ -15,6 +16,7 @@ import {
   readOnlyQuery,
   sameOrigin,
   sameProcess,
+  spawned,
 } from "./control.mjs";
 
 const CONTROL = fileURLToPath(new URL("./control.mjs", import.meta.url));
@@ -175,6 +177,28 @@ describe("migrationFailure", () => {
 
   it("passes any other failure through", () => {
     expect(migrationFailure("syntax error at or near").message).toBe("supabase migration up failed: syntax error at or near");
+  });
+});
+
+describe("completeLines", () => {
+  it("reads only whole lines and stops before a partial last line", () => {
+    const bytes = Buffer.from('{"a":1}\n{"b":2}\n{"c":');
+    expect(completeLines(bytes, 0)).toEqual({ lines: ['{"a":1}', '{"b":2}'], end: 16 });
+    expect(completeLines(bytes, 8)).toEqual({ lines: ['{"b":2}'], end: 16 });
+    expect(completeLines(bytes, 16)).toEqual({ lines: [], end: 16 });
+    expect(completeLines(Buffer.alloc(0), 0)).toEqual({ lines: [], end: 0 });
+  });
+});
+
+describe("spawned", () => {
+  it("resolves null once the process starts", async () => {
+    const child = spawn(process.execPath, ["-e", ""]);
+    expect(await spawned(child)).toBeNull();
+  });
+
+  it("resolves the launch error when the binary is missing", async () => {
+    const child = spawn(path.join(os.tmpdir(), "no-such-vite-binary"), []);
+    expect((await spawned(child))?.code).toBe("ENOENT");
   });
 });
 
