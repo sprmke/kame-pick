@@ -14,6 +14,7 @@ const DIR = path.join(ROOT, ".local/verify");
 const STATE_FILE = path.join(DIR, "state.json");
 const PROFILE = path.join(DIR, "chrome-profile");
 const EVENTS = path.join(DIR, "events.jsonl");
+const INFLIGHT = path.join(DIR, "inflight.json");
 const VITE_LOG = path.join(DIR, "vite.log");
 const SUPABASE_LOG = path.join(DIR, "supabase.log");
 const HOST_LOG = path.join(DIR, "browser.log");
@@ -544,6 +545,7 @@ async function up() {
     await stopRecorded(readState() ?? state);
     fs.rmSync(STATE_FILE, { force: true });
     fs.rmSync(EVENTS, { force: true });
+    fs.rmSync(INFLIGHT, { force: true });
     fs.rmSync(PROFILE, { recursive: true, force: true });
     throw error;
   }
@@ -615,6 +617,7 @@ async function down() {
   fs.rmSync(STATE_FILE, { force: true });
   fs.rmSync(PROFILE, { recursive: true, force: true });
   fs.rmSync(EVENTS, { force: true });
+  fs.rmSync(INFLIGHT, { force: true });
   return {
     ok: true,
     stopped,
@@ -655,6 +658,20 @@ async function browserHost() {
   });
   context.pages().forEach(watchPage);
   context.on("page", watchPage);
+  const pending = new Map();
+  const publish = () => {
+    fs.writeFileSync(`${INFLIGHT}.tmp`, JSON.stringify([...pending.values()]));
+    fs.renameSync(`${INFLIGHT}.tmp`, INFLIGHT);
+  };
+  const done = (r) => pending.delete(r) && publish();
+  context.on("request", (r) => {
+    if (r.resourceType() === "eventsource") return;
+    pending.set(r, r.url());
+    publish();
+  });
+  context.on("requestfinished", done);
+  context.on("requestfailed", done);
+  publish();
   if (!context.pages().length) await context.newPage();
   const close = () => context.close().finally(() => process.exit(0));
   process.on("SIGTERM", close);
@@ -752,11 +769,22 @@ async function layoutSignature(page) {
   }
 }
 
+export function hostPending(file) {
+  try {
+    return JSON.parse(fs.readFileSync(file, "utf8"));
+  } catch (error) {
+    if (error.code === "ENOENT") return [];
+    return [`unreadable ${file}`];
+  }
+}
+
+const pendingUrls = (inflight) => [...new Set([...[...inflight].map((r) => r.url()), ...hostPending(INFLIGHT)])];
+
 async function settle(page, inflight) {
   await page.waitForLoadState("load");
   for (let i = 0, stable = 0, last = null; i < 150; i++) {
     await page.waitForTimeout(100);
-    const signature = inflight.size ? null : await layoutSignature(page);
+    const signature = pendingUrls(inflight).length ? null : await layoutSignature(page);
     stable = signature && signature === last ? stable + 1 : 0;
     if (stable >= 5) return true;
     last = signature;
@@ -824,7 +852,7 @@ async function drive(command, args, flags, session = {}) {
     writeState({ ...readState(), width: flags.width });
   }
   result.settled = await settle(page, inflight);
-  if (!result.settled) result.pending = [...inflight].slice(0, 5).map((r) => r.url());
+  if (!result.settled) result.pending = pendingUrls(inflight).slice(0, 5);
   assertOrigin(page, state.origin);
   if (command === "snapshot") result.snapshot = await page.locator("body").ariaSnapshot();
   if (command === "screenshot") {

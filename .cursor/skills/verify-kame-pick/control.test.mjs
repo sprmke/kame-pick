@@ -8,6 +8,7 @@ import {
   TEST_USER,
   completeLines,
   evidenceFile,
+  hostPending,
   insideDir,
   isLocalSupabaseUrl,
   isLoopbackUrl,
@@ -187,6 +188,22 @@ describe("completeLines", () => {
     expect(completeLines(bytes, 8)).toEqual({ lines: ['{"b":2}'], end: 16 });
     expect(completeLines(bytes, 16)).toEqual({ lines: [], end: 16 });
     expect(completeLines(Buffer.alloc(0), 0)).toEqual({ lines: [], end: 0 });
+  });
+});
+
+describe("hostPending", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "verify-inflight-"));
+  const file = path.join(dir, "inflight.json");
+
+  it("reads the browser host's open requests and treats a missing file as none", () => {
+    expect(hostPending(file)).toEqual([]);
+    fs.writeFileSync(file, JSON.stringify(["http://127.0.0.1:3360/api/x"]));
+    expect(hostPending(file)).toEqual(["http://127.0.0.1:3360/api/x"]);
+  });
+
+  it("counts an unreadable file as busy", () => {
+    fs.writeFileSync(file, '["http://127.0.0.1:3360/a"');
+    expect(hostPending(file)).toEqual([`unreadable ${file}`]);
   });
 });
 
