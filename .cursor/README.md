@@ -18,6 +18,7 @@ Project-specific AI configuration for Kame Pick.
 | `analyze-job-candidates` | Rank applicants, review CVs, GitHub checks |
 | `supabase-project-setup` | Create Supabase project, apply migrations, env vars |
 | `send-shortlist-emails` | Draft outreach to shortlisted candidates |
+| `verify-kame-pick` | Run the app on local Supabase and prove a UI or flow change |
 
 ## Hooks (`.cursor/hooks.json`)
 
